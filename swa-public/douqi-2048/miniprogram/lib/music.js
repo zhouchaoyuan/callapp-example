@@ -1,6 +1,6 @@
 // One transport per game, independent of the short, retriggered merge effects.
 ;(function(exports){
-  const normal=.34,quiet=.13
+  const normal=.60,quiet=.18
   function media(create,url){
     let player,restore
     function pause(){

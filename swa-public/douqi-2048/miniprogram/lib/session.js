@@ -3,7 +3,7 @@
   const rules=wxModule?require('./rules'):window.DouRules
   const modes=wxModule?require('./modes'):window.DouModes
   const view=wxModule?require('./view'):window.DouView
-  const files={valley:'valley.jpg',ranks:'ranks.jpg',heroes:'heroes.png',title:'title.png'}
+  const files={valley:wxModule?'valley-wx.jpg':'valley.jpg',ranks:'ranks.jpg',heroes:'heroes.png',title:'title.png'}
   function preload(makeImage,root){
     const images={}
     return Promise.all(Object.keys(files).map(key=>new Promise((resolve,reject)=>{
