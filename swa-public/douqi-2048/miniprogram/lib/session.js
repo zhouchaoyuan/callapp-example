@@ -20,6 +20,15 @@
     const slots=old.slots||{classic:old}
     const g={known:data.known,sound:data.sound,records:old.records||{},web:!!platform.web,
       shareLabel:platform.shareLabel||'分享战绩'}
+    // Respect a previous all-sound mute when upgrading older saves.
+    g.music=old.music==null?data.sound:old.music===true
+    g.listening=false
+    const music=platform.music
+    function listen(){
+      if(!active||!g.music||!music)return
+      g.listening=true
+      music.start()
+    }
     let frame=null,active=false,drag=null,queued='',pending='',soundDue=false
     let idleStart=null,lastIdle=0,fullDraw=true
     const idleEnabled=platform.idleMotion!==false
@@ -29,7 +38,7 @@
     function save(){
       const {round,previous,best,known,sound,records}=g
       slots[slot]={round,previous,best}
-      platform.save({round,previous,best,known,sound,records,slots,slot,home})
+      platform.save({round,previous,best,known,sound,music:g.music,records,slots,slot,home})
     }
     function clear(){
       idleStart=null;lastIdle=0
@@ -67,7 +76,11 @@
       else select('friend',challenge)
     }
     if(platform.query)enter(platform.query)
-    function play(name){if(g.sound)platform.sound(name)}
+    function play(name){
+      if(!g.sound)return
+      if(g.listening&&music&&(name==='unlock'||name==='ascend'))music.duck(name==='ascend'?2000:1050)
+      platform.sound(name)
+    }
     function request(idle=false){
       if(!idle)fullDraw=true
       if(active&&frame===null)frame=platform.raf(update)
@@ -149,9 +162,17 @@
       if(!key||pending)return
       queued=''
       const r=g.round
+      if(key==='music'){
+        g.music=!g.listening
+        if(g.music)listen()
+        else {g.listening=false;if(music)music.pause()}
+        save();toast(g.music?'音乐已开启':'音乐已关闭')
+        return
+      }
       if(key==='sound'){
         g.sound=!g.sound;save()
         if(!g.sound&&platform.silence)platform.silence()
+        toast(g.sound?'音效已开启':'音效已关闭')
       }else if(key==='help'||key==='restart')g.modal=key
       else if(key==='book')g.modal='gallery'
       else if(key==='report'){
@@ -195,14 +216,19 @@
       play('tap');request()
     }
     function direction(dir){
+      if(!active)return
+      listen()
       if(g.modal==='reveal')dismiss(dir)
       else step(dir)
     }
     function input(phase,x,y){
       if(!active)return
       if(phase==='down'){
-        drag={x,y,key:v.hit(x,y),modal:g.modal};g.pressed=drag.key;request();return
+        drag={x,y,key:v.hit(x,y),modal:g.modal}
+        if(drag.key!=='music'&&drag.key!=='sound')listen()
+        g.pressed=drag.key;request();return
       }
+      if(phase==='up'&&(!drag||(drag.key!=='music'&&drag.key!=='sound')))listen()
       if(!drag)return
       const {key,modal}=drag,dx=x-drag.x,dy=y-drag.y
       const swiped=Math.max(Math.abs(dx),Math.abs(dy))>=18
@@ -219,10 +245,11 @@
       if(frame!==null)platform.cancel(frame)
       frame=null
       if(platform.silence)platform.silence()
+      if(music)music.pause()
     }
     return {
       input,direction,hit:v.hit,hide,enter,shareData,
-      show(){active=true;if(slot==='daily'&&g.round.seed!==today())select('daily');request()},
+      show(){active=true;if(g.listening)listen();if(slot==='daily'&&g.round.seed!==today())select('daily');request()},
       resize(...args){v.resize(...args);request()},
       back(){if(g.modal==='reveal')dismiss();else if(g.aim||['report','gallery','help','restart'].includes(g.modal))button('close')},
       score:()=>g.round.score

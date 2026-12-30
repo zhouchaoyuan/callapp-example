@@ -50,6 +50,12 @@
           }else for(const r of [7,12]){
             c.beginPath();c.arc(-1,0,r,-.76,.76);c.strokeStyle=color;c.lineWidth=2.45;c.stroke()
           }
+        }else if(key==='music'){
+          line([[-6,6],[-6,-7],[8,-10],[8,3]],color,2.8)
+          line([[-6,-4],[8,-7]],color,2.3)
+          for(const [x,y] of [[-9,7],[5,4]])at(x,y,1,()=>{
+            c.scale(1.25,.9);circle(0,0,4,color)
+          },-.4)
         }else if(key==='help'){
           text('?',0,1,27,color,'900')
         }else if(key==='undo'||key==='restart'){

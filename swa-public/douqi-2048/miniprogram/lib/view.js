@@ -93,6 +93,18 @@
       const r=g.round,daily=r.mode==='daily'
       const logo=Math.min(255,209+(tabs-title-64)*2.4)
       c.drawImage(images.title,210-logo/2,title-logo*.17,logo,logo*.34)
+      register('music',377,title,50,50)
+      at(377,title,pressed==='music'?.93:1,()=>{
+        paper(0,0,43,43,21.5)
+        icon('music',0,0,.98,g.music?ink:'#785b45')
+        if(!g.music){
+          line([[-12,-11],[12,11]],cream,5)
+          line([[-12,-11],[12,11]],'#c94b21',2.8)
+        }else if(!g.listening){
+          circle(14,13,8,'#c74918',cream,1.2)
+          line([[12,9.5],[12,16.5],[17,13]],null,1,cream)
+        }
+      })
       box(24,tabs-21,372,44,21,'#122f34','#894e28',2)
       box(25,tabs-21,370,42,20,grad(tabs-21,42,'#316263','#103a40'),'#ffe4a3',1.5)
       if(g.friend){
