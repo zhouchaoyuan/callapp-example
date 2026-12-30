@@ -282,7 +282,7 @@
         const i=rank-1
         c.drawImage(images.heroes,i%4*250,Math.floor(i/4)*250,250,250,-118,-118,236,236)
       },-.16*(1-t))
-      const head=g.replay?'境 界 回 顾':rank===last?'登 临 巅 峰':'新 境 界 解 锁'
+      const head=g.replay?'境 界 回 顾':rank===last?'登 临 巅 峰':g.discovery?'新 境 界 解 锁':'本 局 新 境 界'
       text(head,210,mid-216,21,'#fff5da','bold','#381442',4)
       at(210,mid-169,1,()=>{
         box(-62,-18,124,36,18,tint,'#fff1e0',2)
@@ -292,8 +292,8 @@
       text(ranks[rank],210,mid+164,46,grad(mid+142,46,'#ffffff','#fff6cf',tint),'bold','#33133c',4)
       text(captions[rank],210,mid+214,17,cream)
       text('已收集  '+g.known+' / '+last+'  个境界',210,mid+250,14,tint)
-      c.globalAlpha=sat((time-360)/330)*(.82+.17*Math.cos(time*.004))
-      text(g.replay?'轻触返回图鉴':'轻触或滑动继续',210,mid+307,15,'#ffffff')
+      c.globalAlpha=sat((time-(rank===last?900:360))/330)*(.82+.17*Math.cos(time*.004))
+      text(g.replay?'轻触返回图鉴':rank===last?'轻触查看战绩':'轻触或滑动继续',210,mid+307,15,'#ffffff')
       c.restore()
     }
     function panel(g,pressed){

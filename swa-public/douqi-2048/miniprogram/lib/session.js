@@ -24,9 +24,14 @@
     g.music=old.music==null?data.sound:old.music===true
     g.listening=false
     const music=platform.music
+    if(music&&music.onPlaybackChange)music.onPlaybackChange(playing=>{
+      if(g.listening===playing)return
+      g.listening=playing
+      request()
+    })
     function listen(){
       if(!active||!g.music||!music)return
-      g.listening=true
+      if(!music.onPlaybackChange)g.listening=true
       music.start()
     }
     let frame=null,active=false,drag=null,queued='',pending='',soundDue=false
@@ -138,8 +143,11 @@
       g.toast='';g.movedAt=clock()
       g.best=Math.max(g.best,g.round.score)
       const peak=Math.max(...m.next)
-      if(peak>g.known){
-        g.known=peak;g.reveal=peak;g.replay=false
+      // The gallery spans games, but each run celebrates its own milestones.
+      if(peak>Math.max(...g.previous.cells)){
+        g.discovery=peak>g.known
+        g.known=Math.max(g.known,peak)
+        g.reveal=peak;g.replay=false
         pending='reveal'
       }else pending=nextPanel()
       if(g.round.mode==='daily'&&end()==='win'){
@@ -152,7 +160,7 @@
       save();request()
     }
     function dismiss(dir){
-      if(g.modal!=='reveal'||clock()-g.shownAt<330)return
+      if(g.modal!=='reveal'||clock()-g.shownAt<(g.reveal===rules.last?900:330))return
       g.modal=g.replay?'gallery':nextPanel()
       if(dir&&!g.modal)step(dir)
       request()
@@ -248,8 +256,13 @@
       if(music)music.pause()
     }
     return {
-      input,direction,hit:v.hit,hide,enter,shareData,
-      show(){active=true;if(g.listening)listen();if(slot==='daily'&&g.round.seed!==today())select('daily');request()},
+      input,direction,hit:v.hit,hide,enter,shareData,listen,
+      show(){
+        active=true
+        if(g.web||g.listening)listen()
+        if(slot==='daily'&&g.round.seed!==today())select('daily')
+        request()
+      },
       resize(...args){v.resize(...args);request()},
       back(){if(g.modal==='reveal')dismiss();else if(g.aim||['report','gallery','help','restart'].includes(g.modal))button('close')},
       score:()=>g.round.score

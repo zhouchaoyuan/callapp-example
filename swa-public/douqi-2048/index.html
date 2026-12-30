@@ -19,9 +19,9 @@ canvas{display:block;width:min(100vw,55vh);height:100%;touch-action:none;user-se
 <script src="miniprogram/lib/draw.js"></script>
 <script src="miniprogram/lib/modes.js"></script>
 <script src="miniprogram/lib/effects.js"></script>
-<script src="miniprogram/lib/view.js"></script>
-<script src="miniprogram/lib/music.js?v=congbiehou"></script>
-<script src="miniprogram/lib/session.js"></script>
+<script src="miniprogram/lib/view.js?v=milestones1"></script>
+<script src="miniprogram/lib/music.js?v=autoplay1"></script>
+<script src="miniprogram/lib/session.js?v=autoplay1"></script>
 <script>
 const canvas=document.querySelector('canvas'),root='miniprogram/assets/',key='douqi2048-v1',sounds={}
 DouSession.preload(()=>new Image(),root).then(images=>{
@@ -56,8 +56,11 @@ DouSession.preload(()=>new Image(),root).then(images=>{
   })
   if(DouModes.invite(query))history.replaceState(null,'',location.pathname)
   const fit=()=>game.resize(canvas.clientWidth,canvas.clientHeight,Math.min(3,devicePixelRatio||1))
-  fit();game.show();addEventListener('resize',fit)
-  document.addEventListener('visibilitychange',()=>document.hidden?game.hide():game.show())
+  const visibility=()=>document.hidden?game.hide():game.show()
+  fit();visibility();addEventListener('resize',fit)
+  document.addEventListener('visibilitychange',visibility)
+  // On wide screens, the first tap may land in the scenery outside the board.
+  addEventListener('pointerup',e=>{if(e.target!==canvas&&e.isPrimary)game.listen()})
   for(const phase of ['down','move','up','cancel']){
     canvas.addEventListener('pointer'+phase,e=>{
       if(!e.isPrimary||(phase==='down'&&e.button!==0))return
