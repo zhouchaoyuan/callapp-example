@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>斗气 2048 · 合成斗帝</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;display:grid;place-items:center;background:#c4ddd1;isolation:isolate}
+body::before{content:"";position:fixed;inset:-30px;background:linear-gradient(#fff4d13d,#0d48495e),url(miniprogram/assets/valley.jpg) center/100% 100% no-repeat;filter:blur(18px);z-index:-1}
+canvas{display:block;width:min(100vw,55vh);height:100%;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 80px #12373866}
+@media(max-aspect-ratio: 7/10){canvas{width:100vw}}
+</style>
+</head>
+<body>
+<canvas aria-label="斗气 2048，滑动或使用方向键合成相同的角色"></canvas>
+<script src="miniprogram/lib/rules.js"></script>
+<script src="miniprogram/lib/draw.js"></script>
+<script src="miniprogram/lib/modes.js"></script>
+<script src="miniprogram/lib/effects.js"></script>
+<script src="miniprogram/lib/view.js"></script>
+<script src="miniprogram/lib/session.js"></script>
+<script>
+const canvas=document.querySelector('canvas'),root='miniprogram/assets/',key='douqi2048-v1',sounds={}
+DouSession.preload(()=>new Image(),root).then(images=>{
+  const query=Object.fromEntries(new URLSearchParams(location.search))
+  const game=DouSession.start(canvas,images,{
+    idleMotion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
+    web:true,query,shareLabel:'复制挑战链接',
+    async share(type,info,notify){
+      const url=new URL(location.href)
+      url.search=info.query;url.hash=''
+      if(type==='download'){
+        try{
+          const a=document.createElement('a')
+          a.download='斗气2048-'+info.steps+'步.png'
+          a.href=DouEffects.render(document.createElement('canvas'),images,info).toDataURL()
+          a.click();notify('已生成战绩图')
+        }catch{notify('请在本地服务中打开后保存')}
+      }else{
+        try{await navigator.clipboard.writeText(url.href);notify('同局挑战链接已复制')}
+        catch{prompt('复制同局挑战链接',url.href)}
+      }
+    },
+    load(){try{return JSON.parse(localStorage.getItem(key))}catch{}},
+    save(state){try{localStorage.setItem(key,JSON.stringify(state))}catch{}},
+    raf:fn=>requestAnimationFrame(fn),cancel:id=>cancelAnimationFrame(id),
+    sound(name){
+      const audio=sounds[name]||(sounds[name]=new Audio(root+name+'.wav'))
+      audio.currentTime=0;audio.play().catch(()=>{})
+    },
+    silence(){Object.values(sounds).forEach(a=>a.pause())}
+  })
+  if(DouModes.invite(query))history.replaceState(null,'',location.pathname)
+  const fit=()=>game.resize(canvas.clientWidth,canvas.clientHeight,Math.min(3,devicePixelRatio||1))
+  fit();game.show();addEventListener('resize',fit)
+  document.addEventListener('visibilitychange',()=>document.hidden?game.hide():game.show())
+  for(const phase of ['down','move','up','cancel']){
+    canvas.addEventListener('pointer'+phase,e=>{
+      if(!e.isPrimary||(phase==='down'&&e.button!==0))return
+      if(phase==='down')canvas.setPointerCapture(e.pointerId)
+      const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top
+      game.input(phase,x,y)
+      if(phase==='move')canvas.style.cursor=game.hit(x,y)?'pointer':'grab'
+    })
+  }
+  const keys={arrowup:'up',arrowdown:'down',arrowleft:'left',arrowright:'right',w:'up',s:'down',a:'left',d:'right'}
+  addEventListener('keydown',e=>{
+    if(e.metaKey||e.ctrlKey||e.altKey)return
+    const dir=keys[e.key.toLowerCase()]
+    if(dir){e.preventDefault();game.direction(dir)}
+    if(e.key==='Escape')game.back()
+  })
+}).catch(e=>{console.error(e);canvas.replaceWith('加载失败，请刷新重试')})
+</script>
+</body>
+</html>
